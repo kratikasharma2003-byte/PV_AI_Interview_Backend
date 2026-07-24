@@ -21,6 +21,9 @@ async def lifespan(app: FastAPI):
     key_status = "Yes" if settings.OPENAI_API_KEY else "No"
     logger.info(f"OpenAI API Key Loaded: {key_status}")
     
+    groq_status = "Yes" if settings.GROQ_API_KEY else "No"
+    logger.info(f"Groq API Key Loaded: {groq_status}")
+    
     yield
     # Shutdown actions
     await close_mongo_connection()

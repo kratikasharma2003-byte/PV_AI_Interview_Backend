@@ -78,7 +78,7 @@ class MockInterviewService:
         overall_score = correct
         
         # Generate AI Feedback
-        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+        client = AsyncOpenAI(api_key=settings.GROQ_API_KEY, base_url="https://api.groq.com/openai/v1")
         
         prompt = f"""
         Generate a personalized performance report for a student who took a {session['exam']} exam in {session['subject']}.
@@ -95,7 +95,7 @@ class MockInterviewService:
         """
         
         response = await client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="llama3-70b-8192",
             response_format={"type": "json_object"},
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7

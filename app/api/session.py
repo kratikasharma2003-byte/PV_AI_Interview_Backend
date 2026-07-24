@@ -55,14 +55,14 @@ async def start_live_interview(request: LiveInterviewStartRequest):
         logger.info("TTS Generation: Synthesizing first question audio with Piper TTS...")
         
         from app.services.piper_tts_service import PiperTTSService
-        tts_result = PiperTTSService.generate_speech(text=result["first_question"], language=result["candidate"]["language"])
+        tts_result = PiperTTSService.generate_speech(text=result["first_question"], language=result.get("language", "English"))
         tts_filename = tts_result["filename"]
         
         logger.info(f"[Verification] 🔊 Generated WAV : {tts_filename}")
         
         result["audio_url"] = f"/audio/{tts_filename}"
         logger.info(f"[Verification] 📤 Returned audio_url : {result['audio_url']}")
-        
+        logger.info(f"Final API Response: Returning active session {result['session_id']}")
         return LiveInterviewStartResponse(**result)
     except Exception as e:
         error_msg = str(e)

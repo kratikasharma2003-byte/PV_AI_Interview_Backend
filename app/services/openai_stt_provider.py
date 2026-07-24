@@ -6,7 +6,6 @@ from app.services.interfaces.stt_provider import BaseSTTProvider
 from app.schemas.speech import StructuredError
 import tempfile
 import os
-import aiofiles
 
 class OpenAISTTProvider(BaseSTTProvider):
     async def transcribe(self, audio_stream: BinaryIO, filename: str) -> dict:
