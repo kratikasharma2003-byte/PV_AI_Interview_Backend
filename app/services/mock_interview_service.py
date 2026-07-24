@@ -78,7 +78,12 @@ class MockInterviewService:
         overall_score = correct
         
         # Generate AI Feedback
-        client = AsyncOpenAI(api_key=settings.GROQ_API_KEY, base_url="https://api.groq.com/openai/v1")
+        api_key = settings.GROQ_API_KEY or settings.OPENAI_API_KEY
+        if not api_key:
+            raise ValueError("GROQ_API_KEY or OPENAI_API_KEY is not configured")
+            
+        base_url = "https://api.groq.com/openai/v1" if api_key == settings.GROQ_API_KEY else None
+        client = AsyncOpenAI(api_key=api_key, base_url=base_url)
         
         prompt = f"""
         Generate a personalized performance report for a student who took a {session['exam']} exam in {session['subject']}.
@@ -94,8 +99,10 @@ class MockInterviewService:
         - "ai_feedback": A short personalized paragraph summarizing their performance.
         """
         
+        model_name = "llama3-70b-8192" if api_key == settings.GROQ_API_KEY else "gpt-4o-mini"
+        
         response = await client.chat.completions.create(
-            model="llama3-70b-8192",
+            model=model_name,
             response_format={"type": "json_object"},
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7

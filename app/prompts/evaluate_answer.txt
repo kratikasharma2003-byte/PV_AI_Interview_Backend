@@ -15,7 +15,7 @@ Instructions:
 2. Update the candidate's profile (name, education, motivation, etc.) if they revealed new facts.
 3. Identify any new strengths or weaknesses based on this answer. Add them to the existing lists.
 4. Check for inconsistencies. If they contradict something they previously said (e.g. they previously said they had no experience but now say they have 5 years), flag it in "inconsistencies".
-5. Provide new scores (1-10) for the metrics based on cumulative performance, weighting the recent answer heavily. If it was an excellent answer, raise the score. If they struggled, lower it.
+5. Provide new scores (0-100) for ALL metrics based on cumulative performance, weighting the recent answer heavily. If the question does not test a specific metric (like teaching_skill during introduction), preserve the current metric or provide a baseline score of 50. DO NOT give 0 unless the candidate completely fails.
 
 Output STRICTLY as a JSON object matching this schema:
 {{
@@ -32,12 +32,12 @@ Output STRICTLY as a JSON object matching this schema:
     "inconsistencies": ["...", "..."]
   }},
   "metrics": {{
-    "communication": 8,
-    "confidence": 7,
-    "subject_knowledge": 9,
-    "teaching_skill": 8,
-    "clarity": 8,
-    "consistency": 10
+    "communication": 80,
+    "confidence": 75,
+    "subject_knowledge": 85,
+    "teaching_skill": 80,
+    "clarity": 80,
+    "consistency": 95
   }},
   "struggled": false  // Set to true if the candidate failed to answer, was very confused, or got the answer completely wrong.
 }}
