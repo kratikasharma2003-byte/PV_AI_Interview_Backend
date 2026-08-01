@@ -1,14 +1,10 @@
-from openai import AsyncOpenAI
-from app.core.config import settings
-from app.core.voice_config import voice_settings
+from app.services.ai_client import get_ai_client
 from app.services.prompt_builder import PromptBuilderService
 
 class LiveQuestionGeneratorService:
     @staticmethod
     async def generate_first_question(exam: str, candidate_name: str, subject: str, difficulty: str, stage: str, language: str) -> str:
-        api_key = settings.GROQ_API_KEY or settings.OPENAI_API_KEY
-        if not api_key:
-            raise ValueError("GROQ_API_KEY or OPENAI_API_KEY is not configured")
+        client, model = get_ai_client()
             
         prompt = PromptBuilderService.build_interviewer_prompt(
             exam=exam,
@@ -18,10 +14,6 @@ class LiveQuestionGeneratorService:
             stage=stage,
             language=language
         )
-        
-        base_url = "https://api.groq.com/openai/v1" if settings.GROQ_API_KEY else None
-        client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-        model = voice_settings.chat_model if settings.GROQ_API_KEY else "gpt-4o-mini"
         
         response = await client.chat.completions.create(
             model=model,
@@ -33,9 +25,7 @@ class LiveQuestionGeneratorService:
 
     @staticmethod
     async def generate_followup_question(exam: str, candidate_name: str, subject: str, difficulty: str, stage: str, language: str, profile: dict, conversation_history: list) -> dict:
-        api_key = settings.GROQ_API_KEY or settings.OPENAI_API_KEY
-        if not api_key:
-            raise ValueError("GROQ_API_KEY or OPENAI_API_KEY is not configured")
+        client, model = get_ai_client()
             
         prompt = PromptBuilderService.build_followup_prompt(
             exam=exam,
@@ -44,13 +34,9 @@ class LiveQuestionGeneratorService:
             difficulty=difficulty,
             stage=stage,
             language=language,
-            memory=profile, # Reusing memory arg name for now
+            memory=profile,
             conversation_history=conversation_history
         )
-        
-        base_url = "https://api.groq.com/openai/v1" if settings.GROQ_API_KEY else None
-        client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-        model = voice_settings.chat_model if settings.GROQ_API_KEY else "gpt-4o-mini"
         
         response = await client.chat.completions.create(
             model=model,

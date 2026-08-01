@@ -7,12 +7,143 @@ from app.services.live_question_generator import LiveQuestionGeneratorService
 from app.services.interview_stage_service import InterviewStageService
 from app.services.difficulty_service import DifficultyService
 
+def match_keywords_to_exam_subject(text: str) -> tuple[str, str] | None:
+    if not text:
+        return None
+        
+    query = text.lower()
+    
+    # Hindi/English mapping keywords
+    if any(k in query for k in ["special", "special educator", "special education", "विशेष", "विकलांग"]):
+        return "KVS/NVS Special Educator", "Special Education"
+        
+    if any(k in query for k in ["pedagogy", "cdp", "child development", "शिक्षणशास्त्र", "बाल विकास"]):
+        return "KVS PRT", "Child Development & Pedagogy (CDP)"
+        
+    if any(k in query for k in ["physics", "भौतिक"]):
+        return "KVS PGT", "Physics"
+        
+    if any(k in query for k in ["chemistry", "रसायन"]):
+        return "KVS PGT", "Chemistry"
+        
+    if any(k in query for k in ["biology", "जीव"]):
+        return "KVS PGT", "Biology"
+        
+    if any(k in query for k in ["history", "इतिहास"]):
+        return "KVS PGT", "History"
+        
+    if any(k in query for k in ["geography", "भूगोल"]):
+        return "KVS PGT", "Geography"
+        
+    if any(k in query for k in ["commerce", "वाणिज्य"]):
+        return "KVS PGT", "Commerce"
+        
+    if any(k in query for k in ["economics", "अर्थशास्त्र"]):
+        return "KVS PGT", "Economics"
+        
+    if any(k in query for k in ["sociology", "समाजशास्त्र"]):
+        return "KVS PGT", "Sociology"
+        
+    if any(k in query for k in ["psychology", "मनोविज्ञान"]):
+        return "KVS PGT", "Psychology"
+        
+    if any(k in query for k in ["home science", "गृह विज्ञान"]):
+        return "KVS PGT", "Home Science"
+        
+    if any(k in query for k in ["political science", "राजनीति", "नागरिक शास्त्र"]):
+        return "KVS PGT", "Political Science"
+        
+    if any(k in query for k in ["computer science", "कंप्यूटर विज्ञान"]):
+        return "KVS TGT", "Computer Science"
+        
+    if any(k in query for k in ["computer", "कंप्यूटर"]):
+        return "KVS PRT", "Computer"
+        
+    if any(k in query for k in ["environmental", "evs", "पर्यावरण"]):
+        return "KVS PRT", "Environmental Studies (EVS)"
+        
+    if any(k in query for k in ["social science", "सामाजिक विज्ञान"]):
+        return "KVS TGT", "Social Science"
+        
+    if any(k in query for k in ["science", "विज्ञान"]):
+        return "KVS TGT", "Science"
+        
+    if any(k in query for k in ["sanskrit", "संस्कृत"]):
+        return "KVS TGT", "Sanskrit"
+        
+    if any(k in query for k in ["art", "कला"]):
+        return "KVS TGT", "Art Education"
+        
+    if any(k in query for k in ["physical education", "शारीरिक"]):
+        return "KVS TGT", "Physical Education"
+        
+    if any(k in query for k in ["music", "संगीत"]):
+        return "KVS TGT", "Music"
+        
+    if any(k in query for k in ["math", "maths", "mathematics", "गणित"]):
+        return "KVS PGT", "Mathematics"
+        
+    if any(k in query for k in ["english pedagogy", "अंग्रेजी शिक्षा"]):
+        return "KVS PRT", "English Pedagogy"
+        
+    if any(k in query for k in ["hindi pedagogy", "हिन्दी शिक्षा"]):
+        return "KVS PRT", "Hindi Pedagogy"
+        
+    if any(k in query for k in ["english", "अंग्रेजी"]):
+        return "SSC CGL", "English Language"
+        
+    if any(k in query for k in ["hindi", "हिन्दी"]):
+        return "SSC GD", "English/Hindi"
+        
+    if any(k in query for k in ["reasoning", "तर्कशक्ति"]):
+        return "SSC CGL", "Reasoning"
+        
+    if any(k in query for k in ["quantitative", "aptitude", "योग्यता", "अंकगणित"]):
+        return "SSC CGL", "Quantitative Aptitude"
+        
+    if any(k in query for k in ["general awareness", "gk", "gs", "सामान्य जागरूकता"]):
+        return "SSC CGL", "General Awareness"
+
+    # Direct exam checks
+    if "cgl" in query:
+        return "SSC CGL", "General Awareness"
+    if "chsl" in query:
+        return "SSC CHSL", "General Awareness"
+    if "mts" in query:
+        return "SSC MTS", "General Awareness"
+    if "gd" in query:
+        return "SSC GD", "English/Hindi"
+    if "cpo" in query:
+        return "SSC CPO", "English Comprehension"
+    if "prt" in query:
+        return "KVS PRT", "Child Development & Pedagogy (CDP)"
+    if "tgt" in query:
+        return "KVS TGT", "Science"
+    if "pgt" in query:
+        return "KVS PGT", "Physics"
+        
+    return None
+
 class InterviewEngineService:
     @staticmethod
-    async def start_session(candidate_name: str, candidate_email: str | None, exam: str, subject: str, language: str, difficulty: str, interview_mode: str, duration: int) -> dict:
+    async def start_session(candidate_name: str, candidate_email: str | None, exam: str, subject: str, language: str, difficulty: str, interview_mode: str, duration: int, keywords: str | None = None) -> dict:
         session_id = str(uuid.uuid4())
         initial_stage = InterviewStageService.get_initial_stage()
         
+        # Match keywords to override/set the target exam and subject dynamically
+        matched = None
+        if keywords:
+            matched = match_keywords_to_exam_subject(keywords)
+        if not matched and exam:
+            matched = match_keywords_to_exam_subject(exam)
+        if not matched and subject:
+            matched = match_keywords_to_exam_subject(subject)
+            
+        if matched:
+            exam, subject = matched
+            import logging
+            logging.getLogger("backend_initialization").info(f"Dynamic keyword matching succeeded! Starting interview for Exam: {exam}, Subject: {subject}")
+            
         # 1. Generate First Question
         first_question = await LiveQuestionGeneratorService.generate_first_question(
             exam=exam,

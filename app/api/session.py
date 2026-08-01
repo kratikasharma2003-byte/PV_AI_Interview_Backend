@@ -47,7 +47,8 @@ async def start_live_interview(request: LiveInterviewStartRequest):
             language=request.language or "English",
             difficulty=request.difficulty or "Medium",
             interview_mode=request.interview_mode or "Voice",
-            duration=request.duration or 20
+            duration=request.duration or 20,
+            keywords=request.keywords
         )
         logger.info(f"[Verification] 💬 Generated Question : {result['first_question']}")
         
@@ -135,4 +136,81 @@ async def get_session_status(session_id: str):
         "status": session.get("status", "active"),
         "current_stage": session.get("current_stage"),
         "retries": session.get("retries", 0)
+    }
+
+@router.post("/timeout/{session_id}")
+async def timeout_interview(session_id: str):
+    """
+    Called when the interview timer expires or the candidate fails to respond.
+    Marks session as timed_out and generates a final performance report.
+    """
+    import datetime
+    db = get_db()
+    session = await db["live_interview_sessions"].find_one({"session_id": session_id})
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if session.get("status") in ("completed", "timed_out"):
+        # Already closed – just return the existing report
+        return await _build_report(session)
+
+    # Mark session as timed_out
+    completed_at = datetime.datetime.utcnow()
+    await db["live_interview_sessions"].update_one(
+        {"session_id": session_id},
+        {"$set": {
+            "status": "timed_out",
+            "completed_at": completed_at
+        }}
+    )
+
+    # Re-fetch updated session
+    session = await db["live_interview_sessions"].find_one({"session_id": session_id})
+    return await _build_report(session)
+
+@router.get("/report/{session_id}")
+async def get_interview_report(session_id: str):
+    """
+    Returns the final performance report for a completed or timed-out session.
+    """
+    db = get_db()
+    session = await db["live_interview_sessions"].find_one({"session_id": session_id})
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return await _build_report(session)
+
+async def _build_report(session: dict) -> dict:
+    """Helper – builds a structured performance report from a session document."""
+    conversation = session.get("conversation", [])
+    metrics = session.get("metrics", {})
+    profile = session.get("profile", {})
+
+    total_questions = sum(1 for t in conversation if t.get("role") == "interviewer")
+    total_answers   = sum(1 for t in conversation if t.get("role") == "candidate")
+
+    # Compute overall score as average of available metric values (0-100)
+    metric_values = [v for v in metrics.values() if isinstance(v, (int, float))]
+    overall_score = round(sum(metric_values) / len(metric_values)) if metric_values else 0
+
+    stages_covered = list({t.get("stage", "Unknown") for t in conversation if t.get("role") == "interviewer"})
+
+    return {
+        "session_id": session.get("session_id"),
+        "candidate_name": session.get("candidate_name", "Candidate"),
+        "exam": session.get("exam", ""),
+        "subject": session.get("subject", ""),
+        "language": session.get("language", "English"),
+        "status": session.get("status", "completed"),
+        "completed_at": str(session.get("completed_at", "")),
+        "total_questions_asked": total_questions,
+        "total_answers_given": total_answers,
+        "stages_covered": stages_covered,
+        "overall_score": overall_score,
+        "metrics": metrics,
+        "profile": profile,
+        "conversation_length": len(conversation),
+        "strengths": profile.get("strengths", []),
+        "weaknesses": profile.get("weaknesses", []),
+        "communication_level": profile.get("communication_level", "Unknown"),
+        "confidence_level": profile.get("confidence_level", "Unknown"),
     }
