@@ -48,7 +48,7 @@ async def start_live_interview(request: LiveInterviewStartRequest):
             difficulty=request.difficulty or "Medium",
             interview_mode=request.interview_mode or "Voice",
             duration=request.duration or 20,
-            keywords=request.keywords
+            keywords=getattr(request, "keywords", None)
         )
         logger.info(f"[Verification] 💬 Generated Question : {result['first_question']}")
         

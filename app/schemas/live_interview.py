@@ -39,6 +39,7 @@ class LiveInterviewStartRequest(BaseModel):
     interview_mode: Optional[str] = "Voice"
     duration: Optional[int] = 20
     focus: Optional[str] = "Subject Knowledge"
+    keywords: Optional[str] = None
 
 class LiveInterviewStartResponse(BaseModel):
     session_id: str

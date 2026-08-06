@@ -18,17 +18,9 @@ logger = logging.getLogger("ai_client")
 def get_ai_client() -> tuple[AsyncOpenAI, str]:
     """
     Returns (client, model_name) ready for chat completions.
-
-    Uses OpenAI by default; falls back to Groq only when OpenAI key is absent.
     """
-    if settings.OPENAI_API_KEY:
-        logger.debug("AI Client: Using OpenAI (gpt-4o-mini)")
-        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
-        model = "gpt-4o-mini"
-        return client, model
-
     if settings.GROQ_API_KEY:
-        logger.warning("AI Client: OpenAI key not found — falling back to Groq")
+        logger.warning("AI Client: Using Groq API")
         client = AsyncOpenAI(
             api_key=settings.GROQ_API_KEY,
             base_url="https://api.groq.com/openai/v1"
@@ -36,7 +28,12 @@ def get_ai_client() -> tuple[AsyncOpenAI, str]:
         model = "llama-3.3-70b-versatile"
         return client, model
 
+    if settings.OPENAI_API_KEY:
+        logger.debug("AI Client: Using OpenAI (gpt-4o-mini)")
+        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+        model = "gpt-4o-mini"
+        return client, model
+
     raise ValueError(
-        "No AI API key configured. Set OPENAI_API_KEY (recommended) "
-        "or GROQ_API_KEY in your .env file."
+        "No AI API key configured. Set GROQ_API_KEY or OPENAI_API_KEY in your .env file."
     )

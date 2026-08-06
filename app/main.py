@@ -6,6 +6,8 @@ from app.core.config import settings
 from app.core.database import connect_to_mongo, close_mongo_connection
 from app.api import health, interview, speech, mock_interview, session, question_bank, live_interview
 from app.api.endpoints import budget, analytics, question_intelligence, ai_router, evaluation, interview_session, token_management
+from app.routers.ai_tutor import router as aiTutorRouter
+from app.doubt_solver.router import router as doubtSolverRouter
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
@@ -103,3 +105,7 @@ app.include_router(question_intelligence.router, prefix="/api/v1/questions", tag
 app.include_router(ai_router.router, prefix="/api/v1/router", tags=["AI Router"])
 app.include_router(evaluation.router, prefix="/api/v1/evaluation", tags=["Evaluation Engine"])
 app.include_router(interview_session.router, prefix="/api/v1/interview-session", tags=["Realtime Session"])
+app.include_router(aiTutorRouter, prefix="/api/ai-tutor", tags=["AI Tutor"])
+app.include_router(doubtSolverRouter, prefix="/api")
+
+

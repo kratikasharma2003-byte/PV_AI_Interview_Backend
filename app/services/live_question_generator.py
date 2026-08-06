@@ -1,3 +1,5 @@
+from openai import AsyncOpenAI
+from app.core.config import settings
 from app.services.ai_client import get_ai_client
 from app.services.prompt_builder import PromptBuilderService
 
