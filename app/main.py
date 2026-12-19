@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse, FileResponse
 from contextlib import asynccontextmanager
 from app.core.config import settings
 from app.core.database import connect_to_mongo, close_mongo_connection
-from app.api import health, interview, speech, mock_interview, session, question_bank, live_interview
+from app.api import health, interview, speech, mock_interview, session, question_bank, live_interview, results
 from app.api.endpoints import budget, analytics, question_intelligence, ai_router, evaluation, interview_session, token_management
 from app.routers.ai_tutor import router as aiTutorRouter
 from app.doubt_solver.router import router as doubtSolverRouter
@@ -98,6 +98,7 @@ app.include_router(mock_interview.router)
 app.include_router(session.router)
 app.include_router(question_bank.router)
 app.include_router(live_interview.router)
+app.include_router(results.router)
 app.include_router(budget.router, prefix="/api/v1/budget", tags=["Budget Management"])
 app.include_router(token_management.router, prefix="/api/v1/token-management", tags=["Token Management"])
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics Platform"])
